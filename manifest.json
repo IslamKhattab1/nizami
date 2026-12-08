@@ -1,21 +1,42 @@
 {
-  "name": "نظامي — سيستم حياتي ٢٠٢٧",
+  "name": "نظامي — نظام حياتي ٢٠٢٧",
   "short_name": "نظامي",
-  "description": "سيستم حياتي في مكان واحد: اليوم، المهام، أهداف ٢٠٢٧، الوزن، التمرين، والتوفير.",
+  "description": "نظامك الشخصي: اليوم، المهام، الأهداف، الوزن، التمرين، والتوفير — يعمل بلا إنترنت.",
   "lang": "ar",
   "dir": "rtl",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait",
   "background_color": "#FBF7EF",
   "theme_color": "#14304A",
-  "categories": ["productivity", "lifestyle"],
+  "categories": [
+    "productivity",
+    "lifestyle"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

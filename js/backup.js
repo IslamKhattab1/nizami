@@ -88,16 +88,14 @@
   /* ---------- الرفع ---------- */
   var timer = null, busy = false, again = false;
   var CHECK_TTL_MS = 24 * 60 * 60 * 1000;  /* فحص الخصوصية صالح يوم واحد */
-  var sessionPrivate = false;              /* اتأكدنا في الجلسة دي إن الريبو خاص */
   var checking = null;
 
-  /* نتأكد إن الريبو لسه Private قبل أول رفعة في الجلسة.
-     فحص واحد في اليوم (GET واحد)، ومحفوظ في الإعدادات. */
+  /* نتأكد إن الريبو لسه Private قبل كل رفعة.
+     الفحص نفسه محفوظ 24 ساعة: جوه اليوم مفيش أي طلب، وبعد اليوم طلب واحد (GET). */
   function ensurePrivate() {
     var c = cfg();
     var at = Date.parse(c.checkedAt || '');
     if (c.repoChecked && !isNaN(at) && (Date.now() - at) < CHECK_TTL_MS) {
-      sessionPrivate = true;
       return Promise.resolve(true);
     }
     var repo = repoPath();
@@ -113,7 +111,6 @@
           throw new Error('الريبو مش Private — الرفع وقف. خليه Private من إعدادات الريبو على GitHub وجرّب تاني');
         }
         setCfg({ repoChecked: true, checkedAt: new Date().toISOString(), repoFull: (info && info.full_name) || repo });
-        sessionPrivate = true;
         return true;
       });
   }
@@ -141,22 +138,22 @@
       return Promise.resolve(false);
     }
 
-    /* قبل أول رفعة في الجلسة: نتأكد إن الريبو لسه خاص (فحص واحد في اليوم) */
-    if (!sessionPrivate) {
-      if (!checking) {
-        checking = ensurePrivate().then(function (v) { checking = null; return v; },
-          function (e) { checking = null; throw e; });
-      }
-      return checking.then(function () { return push(manual); })
-        .catch(function (err) {
-          /* مفيش رفع، ومفيش lastOk — الحالة تفضل ظاهرة في الكارت */
-          setCfg({ busy: false, pending: true, lastErr: String((err && err.message) || err),
-                   repoChecked: false, checkedAt: '' });
-          if (manual) toast(String((err && err.message) || err));
-          return false;
-        });
+    /* كل رفعة: نتأكد إن الريبو لسه خاص (الفحص نفسه محفوظ 24 ساعة) */
+    if (!checking) {
+      checking = ensurePrivate().then(function (v) { checking = null; return v; },
+        function (e) { checking = null; throw e; });
     }
+    return checking.then(function () { return upload(manual); }, function (err) {
+      /* الفحص رفض: مفيش رفع، ومفيش lastOk — الحالة تفضل ظاهرة في الكارت */
+      setCfg({ busy: false, pending: true, lastErr: String((err && err.message) || err),
+               repoChecked: false, checkedAt: '' });
+      if (manual) toast(String((err && err.message) || err));
+      return false;
+    });
+  }
 
+  function upload(manual) {
+    var c = cfg();
     busy = true;
     setCfg({ busy: true, lastErr: '' });
     var payload = buildBackupPayload();
@@ -349,7 +346,7 @@
       if (rep !== String(cfg().repo || '').trim()) {
         /* ريبو تاني = فحص خصوصية جديد */
         patch.repoChecked = false; patch.checkedAt = '';
-        sessionPrivate = false; checking = null;
+        checking = null;
       }
       setCfg(patch);
       if (!cfg().token) { toast('محتاج التوكن'); return; }

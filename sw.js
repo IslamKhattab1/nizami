@@ -1,5 +1,5 @@
 /* نظامي — service worker: بيخزّن التطبيق كله عشان يشتغل أوفلاين */
-const CACHE = 'islam-app-v3';
+const CACHE = 'islam-app-v4';
 const ASSETS = [
   './',
   './index.html',

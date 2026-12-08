@@ -1,10 +1,11 @@
 /* نظامي — service worker: بيخزّن التطبيق كله عشان يشتغل أوفلاين */
-const CACHE = 'islam-app-v2';
+const CACHE = 'islam-app-v3';
 const ASSETS = [
   './',
   './index.html',
   './css/styles.css',
   './js/app.js',
+  './js/backup.js',
   './manifest.json',
   './fonts/cairo-arabic.woff2',
   './fonts/cairo-latin.woff2',

@@ -1503,8 +1503,9 @@ function openSettings() {
       '<div class="set-row"><div><div class="s-t">آخر نسخة احتياطية</div><div class="s-d">' + lastExport + '</div></div><button class="btn btn-soft btn-sm" type="button" data-act="export">تصدير</button></div>' +
       '<div class="set-row"><div><div class="s-t">حالة التخزين</div><div class="s-d">' + storageLine() + '</div><div class="s-d" id="storage-size">جارٍ القياس…</div></div><button class="btn btn-soft btn-sm" type="button" data-act="snapshot-now">نسخة الآن</button></div>' +
       '<div class="set-row"><div><div class="s-t">السجل</div><div class="s-d">' + num(ARCHIVE.length) + ' عنصر محذوف · ' + num(SNAPSHOTS.length) + ' نسخة يومية</div></div><button class="btn btn-soft btn-sm" type="button" data-act="open-archive">فتح</button></div>' +
-      '<div class="set-row"><div><div class="s-t">استيراد من ملف</div><div class="s-d">استعادة البيانات والسجل من ملف JSON</div></div><button class="btn btn-soft btn-sm" type="button" data-act="import">استيراد</button></div>' +
-      '<div class="set-row"><div><div class="s-t">بيانات تجريبية</div><div class="s-d">استعادة المثال الذي بدأنا به</div></div><button class="btn btn-ghost btn-sm" type="button" data-act="reset">استعادة</button></div>' +
+      '<div class="set-row"><div><div class="s-t">استعادة نسخة احتياطية</div><div class="s-d">تستبدل كل ما لديك بالنسخة، ومعها السجل والنسخ اليومية</div></div><button class="btn btn-soft btn-sm" type="button" data-act="import">استعادة</button></div>' +
+      '<div class="set-row"><div><div class="s-t">إضافة مهام من ملف</div><div class="s-d">تُضيف المهام الجديدة فقط، ولا تمسّ شيئًا آخر</div></div><button class="btn btn-soft btn-sm" type="button" data-act="import-tasks">إضافة</button></div>' +
+      '<div class="set-row"><div><div class="s-t">بيانات تجريبية</div><div class="s-d">يرجع المثال الذي بدأنا به</div></div><button class="btn btn-ghost btn-sm" type="button" data-act="reset">إرجاع المثال</button></div>' +
       '<div class="set-row"><div><div class="s-t">مسح كل البيانات</div><div class="s-d">يمسح كل شيء، بما فيه السجل والنسخ</div></div><button class="btn btn-danger btn-sm" type="button" data-act="wipe">مسح</button></div>' +
     '</div>' +
     '<div class="notice">' + SVG_INFO + '<div>كل البيانات محفوظة على جهازك في قاعدة بيانات المتصفح — لا يخرج شيء إلى الشبكة. صدّر نسخة احتياطية من وقت لآخر.</div></div>' +
@@ -1550,6 +1551,71 @@ async function applyBackupPayload(payload) {
     await loadSnapshots();
   }
   return { ok: true, archive: ARCHIVE.length, snapshots: SNAPSHOTS.length };
+}
+
+/* ============================================================
+   إضافة مهام من ملف — استيراد تراكمي لا يمسّ شيئًا آخر
+   يقبل: مصفوفة مهام، أو {tasks:[...]}، أو نسخة كاملة {state:{tasks:[...]}}
+   يتجاهل المكرر (نفس العنوان + نفس التاريخ) ويولّد معرّفات جديدة.
+   ============================================================ */
+function extractTaskArray(payload) {
+  if (!payload) return null;
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload.tasks)) return payload.tasks;
+  if (payload.state && Array.isArray(payload.state.tasks)) return payload.state.tasks;
+  return null;
+}
+function normalizeImportedTask(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const title = String(raw.title || raw.summary || raw.name || '').trim();
+  if (!title) return null;
+  let due = String(raw.due || raw.date || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}T/.test(due)) due = due.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) due = '';
+  const areaIds = AREAS.map(a => a.id);
+  return {
+    id: uid(),
+    title,
+    area: areaIds.indexOf(raw.area) > -1 ? raw.area : 'self',
+    due,
+    pri: ['high', 'med', 'low'].indexOf(raw.pri) > -1 ? raw.pri : 'med',
+    done: false,
+    pinned: false,
+    notes: String(raw.notes || raw.description || '').trim(),
+    createdAt: new Date().toISOString(),
+    doneAt: null
+  };
+}
+function mergeTasksIntoState(list) {
+  const key = t => String(t.title || '').trim() + '|' + String(t.due || '');
+  const seen = {};
+  S.tasks.forEach(t => { seen[key(t)] = true; });
+  let added = 0, skipped = 0;
+  list.forEach(raw => {
+    const t = normalizeImportedTask(raw);
+    if (!t) { skipped++; return; }
+    const k = key(t);
+    if (seen[k]) { skipped++; return; }
+    seen[k] = true;
+    S.tasks.push(t);
+    added++;
+  });
+  if (added) save();
+  return { added, skipped };
+}
+function importTasksFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    let data = null;
+    try { data = JSON.parse(String(reader.result)); } catch (e) { toast('الملف ليس بصيغة JSON صحيحة'); return; }
+    const arr = extractTaskArray(data);
+    if (!arr) { toast('لم أجد قائمة مهام في الملف'); return; }
+    const res = mergeTasksIntoState(arr);
+    closeSheet(); render();
+    toast('أُضيفت ' + num(res.added) + ' مهمة' + (res.skipped ? ' وتُخطّيت ' + num(res.skipped) + ' مكررة' : ''));
+  };
+  reader.onerror = () => toast('تعذّر قراءة الملف');
+  reader.readAsText(file);
 }
 
 function exportJSON() {
@@ -1663,6 +1729,7 @@ function onClick(e) {
     case 'close-sheet': closeSheet(); break;
     case 'export': exportJSON(); break;
     case 'import': { const f = $('#import-file'); if (f) f.click(); break; }
+    case 'import-tasks': { const f = $('#import-tasks-file'); if (f) f.click(); break; }
     case 'reset': {
       if (!confirm('سيتم استبدال بياناتك الحالية بالبيانات التجريبية. هل تريد المتابعة؟')) return;
       S = seedState(); save(); closeSheet(); render(); toast('تمت استعادة البيانات التجريبية');
@@ -1798,6 +1865,12 @@ function bindEvents() {
   if (fileInput) fileInput.addEventListener('change', e => {
     const f = e.target.files && e.target.files[0];
     if (f) importJSONFile(f);
+    e.target.value = '';
+  });
+  const tasksInput = $('#import-tasks-file');
+  if (tasksInput) tasksInput.addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (f) importTasksFile(f);
     e.target.value = '';
   });
 

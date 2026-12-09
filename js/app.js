@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   نظامي — سيستم حياتي ٢٠٢٧
+   سلامونتي — سيستم حياتي ٢٠٢٧
    كل البيانات على الجهاز (IndexedDB) — بلا أي اتصال بالشبكة
    ============================================================ */
 
@@ -1184,7 +1184,7 @@ function viewBoard() {
       }).join('') : '<div class="empty">لا توجد أهداف في هذا الربع</div>') +
     '</div>';
 
-  const foot = '<div class="foot-note">كل البيانات محفوظة على جهازك · نظامي ١٫١</div>';
+  const foot = '<div class="foot-note">كل البيانات محفوظة على جهازك · سلامونتي ١٫١</div>';
 
   return head + tiles + weekCard + scoreBars + areaCard + weightCard + goalsCard + foot;
 }
@@ -1509,7 +1509,7 @@ function openSettings() {
       '<div class="set-row"><div><div class="s-t">مسح كل البيانات</div><div class="s-d">يمسح كل شيء، بما فيه السجل والنسخ</div></div><button class="btn btn-danger btn-sm" type="button" data-act="wipe">مسح</button></div>' +
     '</div>' +
     '<div class="notice">' + SVG_INFO + '<div>كل البيانات محفوظة على جهازك في قاعدة بيانات المتصفح — لا يخرج شيء إلى الشبكة. صدّر نسخة احتياطية من وقت لآخر.</div></div>' +
-    '<div class="foot-note">نظامي ١٫١ · نظام حياتي ' + yearNum(GOALS_YEAR) + '</div>');
+    '<div class="foot-note">سلامونتي ١٫١ · نظام حياتي ' + yearNum(GOALS_YEAR) + '</div>');
   setTimeout(fillStorageSize, 120);
 }
 
